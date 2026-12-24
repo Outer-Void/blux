@@ -10,6 +10,10 @@ Versioning: the contract version (`MAJOR.MINOR`, see ADR-0005) and package versi
   `not_reachable`, `connection_error`, `no_response`, `timeout`, `too_large`), or with
   `reason: voidforge_invalid_response`, whose message says the outcome is unknown. Tests: `test_f148_*` in
   `tests/devices/test_voidforge.py` (9 cases fail on b56d06c).
+- **The Termux package bundled an older BluxGPT than the integration tests ran.** `packaging/termux/vendor.lock.json`
+  and the CI checkout used for the package pinned BluxGPT `4609cd9` while the integration pin was `0175196`, so
+  a built package lacked the F118 inline-reasoning filter. Both now use the integration pin, and
+  `tools/integration_targets.py check` fails when they differ (`test_the_termux_package_bundles_the_pinned_bluxgpt`).
 - **Integration pins:** dat `24a7290` → `eff11ee` (F139 manifest rule, F140 verify-only release workflow) and
   blux-gpt `0175196` → `11b83a4` (F118 inline reasoning filter, F141 private key file). Rerun with every
   `BLUX_REQUIRE_*` set and recorded in Outer-Void/docs `ecosystem/integration-matrix`.

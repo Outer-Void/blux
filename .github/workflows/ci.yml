@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Outer-Void/blux-gpt
-          ref: 4609cd987508ea6dd0c27218b623b02b74dfb5d4
+          ref: 11b83a463218161b09a0a534072f39064f816571
           path: _bluxgpt
           fetch-depth: 0
       - name: Schema drift and lock

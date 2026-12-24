@@ -55,7 +55,7 @@
  ],
  "bluxgpt": {
   "repository": "Outer-Void/blux-gpt",
-  "commit": "4609cd987508ea6dd0c27218b623b02b74dfb5d4"
+  "commit": "11b83a463218161b09a0a534072f39064f816571"
  },
  "termux_depends": {
   "python": ">= 3.14",

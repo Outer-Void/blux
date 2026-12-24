@@ -24,6 +24,19 @@ def test_ci_uses_the_lock() -> None:
     assert tool.problems(tool.load(), (ROOT / ".github" / "workflows" / "ci.yml").read_text()) == []
 
 
+def test_the_termux_package_bundles_the_pinned_bluxgpt() -> None:
+    """2026-12-24 audit: vendor.lock.json and ci.yml bundled BluxGPT 4609cd9 while the pin was 0175196."""
+    targets = tool.load()
+    ci_text = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    vendor = json.loads((ROOT / "packaging" / "termux" / "vendor.lock.json").read_text())
+    assert tool.vendor_problems(targets, vendor, ci_text) == []
+    stale = {**vendor, "bluxgpt": {**vendor["bluxgpt"], "commit": "4609cd987508ea6dd0c27218b623b02b74dfb5d4"}}
+    stale_ci = ci_text.replace(vendor["bluxgpt"]["commit"], "4609cd987508ea6dd0c27218b623b02b74dfb5d4")
+    found = tool.vendor_problems(targets, stale, stale_ci)
+    assert any("vendor.lock.json bundles BluxGPT 4609cd987508" in p for p in found)
+    assert any("ci.yml checks out BluxGPT 4609cd987508" in p for p in found)
+
+
 def test_hard_coded_pins_and_hand_set_flags_are_rejected() -> None:
     old = (
         'python -m pip install --no-deps "outervoid-dat @ git+https://github.com/Outer-Void/dat.git@ba58386"\n'

@@ -23,6 +23,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "integrations" / "targets.lock.json"
 CI = ROOT / ".github" / "workflows" / "ci.yml"
+VENDOR = ROOT / "packaging" / "termux" / "vendor.lock.json"
 SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -57,6 +58,32 @@ def problems(targets: list[dict[str, Any]], ci_text: str) -> list[str]:
     for cmd in ("integration_targets.py install", "integration_targets.py checkout", "integration_targets.py env"):
         if cmd not in ci_text:
             out.append(f"ci.yml does not run `{cmd}`")
+    return out
+
+
+def vendor_problems(targets: list[dict[str, Any]], vendor: dict[str, Any], ci_text: str) -> list[str]:
+    """The Termux package bundles BluxGPT from packaging/termux/vendor.lock.json, and CI checks that commit out
+    to build it. Both must be the integration pin: the package once shipped BluxGPT 4609cd9 while the
+    integration tests ran 0175196, so the package missed the F118 fix (2026-12-24 audit)."""
+    out = []
+    gpt = next((t for t in targets if t["name"] == "blux-gpt"), None)
+    if gpt is None:
+        return ["no blux-gpt integration target"]
+    bundled = (vendor.get("bluxgpt") or {}).get("commit")
+    if bundled != gpt["commit"]:
+        out.append(
+            f"packaging/termux/vendor.lock.json bundles BluxGPT {str(bundled)[:12]}, "
+            f"but the integration pin is {gpt['commit'][:12]}"
+        )
+    refs = re.findall(r"repository:\s*Outer-Void/blux-gpt\s*\n\s*ref:\s*([0-9a-f]+)", ci_text)
+    if not refs:
+        out.append("ci.yml does not check out Outer-Void/blux-gpt for the Termux package")
+    for ref in refs:
+        if ref != gpt["commit"]:
+            out.append(
+                f"ci.yml checks out BluxGPT {ref[:12]} for the Termux package, "
+                f"but the integration pin is {gpt['commit'][:12]}"
+            )
     return out
 
 
@@ -116,11 +143,13 @@ def main(argv: list[str]) -> int:
     targets = load()
     cmd = argv[0]
     if cmd == "check":
-        found = problems(targets, CI.read_text(encoding="utf-8"))
+        ci_text = CI.read_text(encoding="utf-8")
+        vendor = json.loads(VENDOR.read_text(encoding="utf-8"))
+        found = problems(targets, ci_text) + vendor_problems(targets, vendor, ci_text)
         for p in found:
             print(f"FAIL: {p}")
         if not found:
-            print(f"integration targets: {len(targets)} pinned, CI uses the lock")
+            print(f"integration targets: {len(targets)} pinned, CI uses the lock, the Termux package bundles the pin")
         return 1 if found else 0
     if cmd == "install":
         source = Path(argv[2]) if len(argv) == 3 and argv[1] == "--from" else None
