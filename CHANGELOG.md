@@ -2,6 +2,18 @@
 
 Versioning: the contract version (`MAJOR.MINOR`, see ADR-0005) and package versions (semver) move independently.
 
+## Unreleased: overhaul 2026-12
+- **F148: VoidForge socket failures are structured.** A local socket that cannot be created (SELinux, seccomp:
+  `PermissionError`), a reset or broken connection, and a reply that is not a protocol response used to reach the
+  runtime as unstructured exceptions, reported as a generic failure without a reason. `device.*` calls now fail
+  with `reason: voidforge_unavailable` and `details.cause` (`permission_denied`, `socket_unavailable`,
+  `not_reachable`, `connection_error`, `no_response`, `timeout`, `too_large`), or with
+  `reason: voidforge_invalid_response`, whose message says the outcome is unknown. Tests: `test_f148_*` in
+  `tests/devices/test_voidforge.py` (9 cases fail on b56d06c).
+- **Integration pins:** dat `24a7290` → `eff11ee` (F139 manifest rule, F140 verify-only release workflow) and
+  blux-gpt `0175196` → `11b83a4` (F118 inline reasoning filter, F141 private key file). Rerun with every
+  `BLUX_REQUIRE_*` set and recorded in Outer-Void/docs `ecosystem/integration-matrix`.
+
 ## Unreleased: OV-62
 Found by the OV-62 adversarial and fault-injection drills.
 - **F95 (owner decision 2026-11-09): every `shell.exec` command needs the person's approval.** With no

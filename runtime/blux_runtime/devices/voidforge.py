@@ -41,7 +41,20 @@ SIDE_EFFECTS = {None: "none", "READ_ONLY": "read", "SAFE_WRITE": "write", "PRIVI
 
 
 class Unavailable(Exception):
-    pass
+    """VoidForge cannot be asked. `cause` is one of: socket_unavailable, permission_denied, not_reachable,
+    connection_error, no_response, timeout, too_large."""
+
+    def __init__(self, message: str, cause: str) -> None:
+        super().__init__(message)
+        self.cause = cause
+
+
+class InvalidResponse(Exception):
+    """VoidForge (or whatever listens on the endpoint) answered with something that is not a protocol response."""
+
+
+def _os_cause(exc: OSError) -> str:
+    return "permission_denied" if isinstance(exc, PermissionError) else "connection_error"
 
 
 def catalog() -> dict[str, Any]:
@@ -54,33 +67,57 @@ def catalog() -> dict[str, Any]:
 
 
 def exchange(request: dict[str, Any], endpoint: str | None = None, timeout: float = 330.0) -> dict[str, Any]:
+    """One request, one response. Every failure is `Unavailable` (with a cause) or `InvalidResponse` (F148)."""
     endpoint = endpoint or os.environ.get("VOIDFORGE_ENDPOINT") or DEFAULT_ENDPOINT
     if not hasattr(socket, "AF_UNIX"):
-        raise Unavailable("local sockets are not supported on this platform")
+        raise Unavailable("local sockets are not supported on this platform", "socket_unavailable")
     addr = "\0" + endpoint[1:] if endpoint.startswith("@") else endpoint
-    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    except PermissionError as exc:
+        raise Unavailable(
+            f"permission denied creating a local socket ({exc.strerror or exc}); a sandbox or SELinux forbids it",
+            "permission_denied",
+        ) from None
+    except OSError as exc:
+        raise Unavailable(f"a local socket cannot be created ({exc.strerror or exc})", "socket_unavailable") from None
     try:
         sock.settimeout(5)
         try:
             sock.connect(addr)
+        except PermissionError as exc:
+            raise Unavailable(
+                f"permission denied connecting to VoidForge at {endpoint} ({exc.strerror or exc})", "permission_denied"
+            ) from None
+        except TimeoutError:
+            raise Unavailable(f"VoidForge at {endpoint} did not accept the connection in time", "timeout") from None
         except OSError as exc:
-            raise Unavailable(f"VoidForge is not reachable at {endpoint} ({exc.strerror or exc})") from None
+            raise Unavailable(
+                f"VoidForge is not reachable at {endpoint} ({exc.strerror or exc})", "not_reachable"
+            ) from None
         sock.settimeout(timeout)
         sock.sendall((json.dumps(request, separators=(",", ":")) + "\n").encode())
         buf = b""
         while not buf.endswith(b"\n"):
             chunk = sock.recv(65536)
             if not chunk:
-                raise Unavailable("VoidForge closed the connection without a response")
+                raise Unavailable("VoidForge closed the connection without a response", "no_response")
             buf += chunk
             if len(buf) > 512 * 1024:
-                raise Unavailable("VoidForge response too large")
-        response: dict[str, Any] = json.loads(buf)
-        return response
+                raise Unavailable("VoidForge response too large", "too_large")
     except TimeoutError:
-        raise Unavailable("VoidForge did not respond in time") from None
+        raise Unavailable("VoidForge did not respond in time", "timeout") from None
+    except OSError as exc:
+        raise Unavailable(f"the connection to VoidForge failed ({exc.strerror or exc})", _os_cause(exc)) from None
     finally:
         sock.close()
+    try:
+        response = json.loads(buf)
+    except ValueError:
+        raise InvalidResponse("VoidForge sent a reply that is not JSON") from None
+    if not isinstance(response, dict) or not isinstance(response.get("status"), str):
+        raise InvalidResponse("VoidForge sent a reply without a protocol status")
+    return response
 
 
 def _carries_authorization(value: Any) -> bool:
@@ -173,7 +210,14 @@ def register(registry: CapabilityRegistry, *, endpoint: str | None = None) -> li
                 response = exchange(request, endpoint)
             except Unavailable as exc:
                 raise _fail(
-                    f"{exc}. Open VoidForge and enable local integrations.", reason="voidforge_unavailable"
+                    f"{exc}. Open VoidForge and enable local integrations.",
+                    reason="voidforge_unavailable",
+                    cause=exc.cause,
+                ) from None
+            except InvalidResponse as exc:
+                raise _fail(
+                    f"{exc}; the outcome is unknown, so check the VoidForge operation journal.",
+                    reason="voidforge_invalid_response",
                 ) from None
             status = response.get("status")
             if status == "completed":

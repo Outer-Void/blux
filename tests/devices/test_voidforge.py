@@ -172,3 +172,73 @@ def test_voidforge_disabled_fails_gracefully(tmp_path: Path) -> None:
         res = call(rt, cap, payload)
         assert res["status"] == "failed" and res["error"]["details"]["reason"] == "voidforge_unavailable"
         assert "enable local integrations" in res["error"]["message"]
+
+
+# --- socket and permission failures (2026-12-24 audit, F148) --------------------------------------------
+# Creating, writing to or reading from the local socket can fail in ways other than "nobody is listening":
+# SELinux or a seccomp sandbox denies the socket, the peer resets it, or answers with something that is not
+# a protocol response. Each case must be a structured failure, never an uncaught exception.
+
+
+class _Sock:
+    def __init__(self, fail_on: str, exc: OSError, reply: bytes = b"") -> None:
+        self.fail_on, self.exc, self.reply = fail_on, exc, reply
+
+    def settimeout(self, _t: float) -> None: ...
+
+    def connect(self, _a: str) -> None:
+        if self.fail_on == "connect":
+            raise self.exc
+
+    def sendall(self, _b: bytes) -> None:
+        if self.fail_on == "send":
+            raise self.exc
+
+    def recv(self, _n: int) -> bytes:
+        if self.fail_on == "recv":
+            raise self.exc
+        reply, self.reply = self.reply, b""
+        return reply
+
+    def close(self) -> None: ...
+
+
+def _with_socket(monkeypatch: pytest.MonkeyPatch, factory: Any) -> None:
+    monkeypatch.setattr(voidforge.socket, "socket", factory)
+
+
+@pytest.mark.parametrize(
+    ("where", "exc", "cause"),
+    [
+        ("create", PermissionError(13, "Permission denied"), "permission_denied"),
+        ("create", OSError(97, "Address family not supported by protocol"), "socket_unavailable"),
+        ("connect", PermissionError(13, "Permission denied"), "permission_denied"),
+        ("send", ConnectionResetError(104, "Connection reset by peer"), "connection_error"),
+        ("recv", BrokenPipeError(32, "Broken pipe"), "connection_error"),
+    ],
+)
+def test_f148_socket_failures_are_structured(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, where: str, exc: OSError, cause: str
+) -> None:
+    def factory(*_a: Any) -> _Sock:
+        if where == "create":
+            raise exc
+        return _Sock(where, exc)
+
+    _with_socket(monkeypatch, factory)
+    res = call(runtime(str(tmp_path / "vf.sock")), "device.list", {})
+    assert res["status"] == "failed"
+    details = res["error"]["details"]
+    assert (details["reason"], details["cause"]) == ("voidforge_unavailable", cause)
+    if cause == "permission_denied":
+        assert "permission" in res["error"]["message"].lower()
+
+
+@pytest.mark.parametrize("reply", [b"not json\n", b"[1, 2]\n", b'{"no": "status"}\n', b"\xff\xfe\n"])
+def test_f148_a_malformed_reply_is_an_invalid_response_not_a_success(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, reply: bytes
+) -> None:
+    _with_socket(monkeypatch, lambda *_a: _Sock("", OSError(), reply))
+    res = call(runtime(str(tmp_path / "vf.sock")), "device.list", {})
+    assert res["status"] == "failed"
+    assert res["error"]["details"]["reason"] == "voidforge_invalid_response"
