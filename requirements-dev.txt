@@ -5,3 +5,4 @@ types-PyYAML
 types-jsonschema
 tomli>=1.1  # mypy checks the Python 3.10 config path
 build>=1.2
+cryptography>=45  # control plane: Ed25519 verification

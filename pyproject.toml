@@ -52,15 +52,16 @@ ignore = ["PLR0911", "PLR0917", "PLR0912", "PLR0913", "PLR0915", "PLR2004", "PLC
 "evals/**" = ["S603", "S607"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["blux_sdk", "blux_runtime", "blux_cli", "blux_training"]
+known-first-party = ["blux_sdk", "blux_runtime", "blux_cli", "blux_training", "blux_control"]
 
 [tool.mypy]
 python_version = "3.10"
 strict = true
-mypy_path = ["sdk/python/src", "runtime", "cli", "training"]
-packages = ["blux_sdk", "blux_runtime", "blux_cli", "blux_training"]
+mypy_path = ["sdk/python/src", "runtime", "cli", "training", "control"]
+packages = ["blux_sdk", "blux_runtime", "blux_cli", "blux_training", "blux_control"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["control", "."]
 addopts = "-ra --strict-markers"
 xfail_strict = true

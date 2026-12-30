@@ -3,6 +3,11 @@
 Versioning: the contract version (`MAJOR.MINOR`, see ADR-0005) and package versions (semver) move independently.
 
 ## Unreleased: overhaul 2026-12
+- **A control plane for model development (ADR-0017).** `control/` (`blux-control`, its own distribution) approves experiments
+  against a policy and budget, runs them apart, stops them without a key, and lets only the owner's Ed25519 signature
+  resume, promote, roll back or change policy and keys. 46 tests with disposable keys.
+- **First governed training loop: Run Doctor** (`training/run_doctor`). A small model names faults in training curves; 0.930
+  macro F1 on 500 unseen runs against 0.832 for fitted rules. Registered, not promoted.
 - **F148: VoidForge socket failures are structured.** A local socket that cannot be created (SELinux, seccomp:
   `PermissionError`), a reset or broken connection, and a reply that is not a protocol response used to reach the
   runtime as unstructured exceptions, reported as a generic failure without a reason. `device.*` calls now fail

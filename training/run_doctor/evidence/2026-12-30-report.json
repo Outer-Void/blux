@@ -1,0 +1,525 @@
+{
+ "dataset": "82978a7de082d6077a1551c14b2b6013e31e4d7de4bd4d95e7d70e2b167f80e0",
+ "experiments": [
+  {
+   "config": {
+    "decay": 0.0001,
+    "epochs": 15,
+    "features": "ends",
+    "hidden": 0,
+    "rate": 0.05,
+    "seed": 1
+   },
+   "hypothesis": "First and last losses alone already separate the plain cases.",
+   "run": {
+    "account_separated": false,
+    "cpu_seconds": 0.448,
+    "network_isolated": false,
+    "peak_memory_mb": 29.941,
+    "seconds": 0.586,
+    "status": "finished"
+   },
+   "train": {
+    "accuracy": 0.8,
+    "confusion": {
+     "diverging->healthy": 1,
+     "diverging->overfitting": 3,
+     "diverging->too_slow": 6,
+     "diverging->unstable": 6,
+     "healthy->overfitting": 2,
+     "healthy->too_slow": 7,
+     "healthy->unstable": 9,
+     "overfitting->healthy": 3,
+     "overfitting->too_slow": 5,
+     "overfitting->unstable": 8,
+     "unstable->diverging": 11,
+     "unstable->healthy": 9,
+     "unstable->overfitting": 18,
+     "unstable->too_slow": 12
+    },
+    "macro_f1": 0.7924,
+    "n": 500,
+    "recall": {
+     "diverging": 0.84,
+     "healthy": 0.82,
+     "overfitting": 0.84,
+     "too_slow": 1.0,
+     "unstable": 0.5
+    },
+    "standard_error": 0.0179
+   },
+   "validation": {
+    "accuracy": 0.784,
+    "confusion": {
+     "diverging->healthy": 1,
+     "diverging->overfitting": 2,
+     "diverging->too_slow": 2,
+     "diverging->unstable": 2,
+     "healthy->too_slow": 2,
+     "healthy->unstable": 5,
+     "overfitting->healthy": 2,
+     "overfitting->too_slow": 3,
+     "overfitting->unstable": 9,
+     "unstable->diverging": 10,
+     "unstable->healthy": 4,
+     "unstable->overfitting": 4,
+     "unstable->too_slow": 8
+    },
+    "macro_f1": 0.7761,
+    "n": 250,
+    "recall": {
+     "diverging": 0.86,
+     "healthy": 0.86,
+     "overfitting": 0.72,
+     "too_slow": 1.0,
+     "unstable": 0.48
+    },
+    "standard_error": 0.026
+   }
+  },
+  {
+   "config": {
+    "decay": 0.0001,
+    "epochs": 15,
+    "features": "ends+shape",
+    "hidden": 0,
+    "rate": 0.05,
+    "seed": 1
+   },
+   "hypothesis": "unstable->diverging is the most common mistake; the course of the curve should help.",
+   "run": {
+    "account_separated": false,
+    "cpu_seconds": 0.464,
+    "network_isolated": false,
+    "peak_memory_mb": 29.941,
+    "seconds": 0.568,
+    "status": "finished"
+   },
+   "train": {
+    "accuracy": 0.864,
+    "confusion": {
+     "diverging->healthy": 2,
+     "diverging->overfitting": 2,
+     "diverging->too_slow": 2,
+     "diverging->unstable": 6,
+     "healthy->overfitting": 11,
+     "healthy->too_slow": 4,
+     "overfitting->diverging": 1,
+     "overfitting->healthy": 10,
+     "overfitting->unstable": 1,
+     "unstable->diverging": 8,
+     "unstable->healthy": 13,
+     "unstable->overfitting": 8
+    },
+    "macro_f1": 0.8627,
+    "n": 500,
+    "recall": {
+     "diverging": 0.88,
+     "healthy": 0.85,
+     "overfitting": 0.88,
+     "too_slow": 1.0,
+     "unstable": 0.71
+    },
+    "standard_error": 0.0153
+   },
+   "validation": {
+    "accuracy": 0.88,
+    "confusion": {
+     "diverging->overfitting": 2,
+     "diverging->unstable": 2,
+     "healthy->overfitting": 2,
+     "overfitting->healthy": 5,
+     "overfitting->unstable": 2,
+     "unstable->diverging": 6,
+     "unstable->healthy": 7,
+     "unstable->overfitting": 3,
+     "unstable->too_slow": 1
+    },
+    "macro_f1": 0.8767,
+    "n": 250,
+    "recall": {
+     "diverging": 0.92,
+     "healthy": 0.96,
+     "overfitting": 0.86,
+     "too_slow": 1.0,
+     "unstable": 0.66
+    },
+    "standard_error": 0.0206
+   }
+  },
+  {
+   "config": {
+    "decay": 0.0001,
+    "epochs": 15,
+    "features": "ends+shape+noise",
+    "hidden": 0,
+    "rate": 0.05,
+    "seed": 1
+   },
+   "hypothesis": "unstable->healthy is the most common mistake; how often the loss jumps should help.",
+   "run": {
+    "account_separated": false,
+    "cpu_seconds": 0.601,
+    "network_isolated": false,
+    "peak_memory_mb": 29.941,
+    "seconds": 0.749,
+    "status": "finished"
+   },
+   "train": {
+    "accuracy": 0.928,
+    "confusion": {
+     "diverging->unstable": 5,
+     "healthy->overfitting": 7,
+     "healthy->too_slow": 2,
+     "overfitting->healthy": 6,
+     "overfitting->too_slow": 1,
+     "overfitting->unstable": 2,
+     "unstable->diverging": 9,
+     "unstable->healthy": 3,
+     "unstable->overfitting": 1
+    },
+    "macro_f1": 0.9276,
+    "n": 500,
+    "recall": {
+     "diverging": 0.95,
+     "healthy": 0.91,
+     "overfitting": 0.91,
+     "too_slow": 1.0,
+     "unstable": 0.87
+    },
+    "standard_error": 0.0116
+   },
+   "validation": {
+    "accuracy": 0.908,
+    "confusion": {
+     "diverging->overfitting": 1,
+     "diverging->too_slow": 2,
+     "diverging->unstable": 5,
+     "healthy->overfitting": 1,
+     "overfitting->healthy": 6,
+     "unstable->diverging": 7,
+     "unstable->healthy": 1
+    },
+    "macro_f1": 0.9072,
+    "n": 250,
+    "recall": {
+     "diverging": 0.84,
+     "healthy": 0.98,
+     "overfitting": 0.88,
+     "too_slow": 1.0,
+     "unstable": 0.84
+    },
+    "standard_error": 0.0183
+   }
+  },
+  {
+   "config": {
+    "decay": 0.0001,
+    "epochs": 15,
+    "features": "ends+shape+noise",
+    "hidden": 12,
+    "rate": 0.05,
+    "seed": 1
+   },
+   "hypothesis": "unstable->diverging stays; the causes may not be separable by straight lines.",
+   "run": {
+    "account_separated": false,
+    "cpu_seconds": 0.958,
+    "network_isolated": false,
+    "peak_memory_mb": 29.941,
+    "seconds": 1.062,
+    "status": "finished"
+   },
+   "train": {
+    "accuracy": 0.964,
+    "confusion": {
+     "diverging->unstable": 3,
+     "healthy->overfitting": 7,
+     "overfitting->healthy": 6,
+     "unstable->diverging": 2
+    },
+    "macro_f1": 0.964,
+    "n": 500,
+    "recall": {
+     "diverging": 0.97,
+     "healthy": 0.93,
+     "overfitting": 0.94,
+     "too_slow": 1.0,
+     "unstable": 0.98
+    },
+    "standard_error": 0.0083
+   },
+   "validation": {
+    "accuracy": 0.932,
+    "confusion": {
+     "diverging->unstable": 4,
+     "healthy->overfitting": 2,
+     "overfitting->healthy": 7,
+     "unstable->diverging": 4
+    },
+    "macro_f1": 0.9319,
+    "n": 250,
+    "recall": {
+     "diverging": 0.92,
+     "healthy": 0.96,
+     "overfitting": 0.86,
+     "too_slow": 1.0,
+     "unstable": 0.92
+    },
+    "standard_error": 0.0159
+   }
+  },
+  {
+   "config": {
+    "decay": 0.0005,
+    "epochs": 15,
+    "features": "ends+shape+noise",
+    "hidden": 12,
+    "rate": 0.05,
+    "seed": 1
+   },
+   "hypothesis": "Training is 0.032 better than validation; stronger decay should close it.",
+   "run": {
+    "account_separated": false,
+    "cpu_seconds": 1.012,
+    "network_isolated": false,
+    "peak_memory_mb": 29.941,
+    "seconds": 1.165,
+    "status": "finished"
+   },
+   "train": {
+    "accuracy": 0.964,
+    "confusion": {
+     "diverging->unstable": 3,
+     "healthy->overfitting": 7,
+     "overfitting->healthy": 6,
+     "unstable->diverging": 2
+    },
+    "macro_f1": 0.964,
+    "n": 500,
+    "recall": {
+     "diverging": 0.97,
+     "healthy": 0.93,
+     "overfitting": 0.94,
+     "too_slow": 1.0,
+     "unstable": 0.98
+    },
+    "standard_error": 0.0083
+   },
+   "validation": {
+    "accuracy": 0.932,
+    "confusion": {
+     "diverging->unstable": 4,
+     "healthy->overfitting": 2,
+     "overfitting->healthy": 7,
+     "unstable->diverging": 4
+    },
+    "macro_f1": 0.9319,
+    "n": 250,
+    "recall": {
+     "diverging": 0.92,
+     "healthy": 0.96,
+     "overfitting": 0.86,
+     "too_slow": 1.0,
+     "unstable": 0.92
+    },
+    "standard_error": 0.0159
+   }
+  },
+  {
+   "config": {
+    "decay": 0.0001,
+    "epochs": 30,
+    "features": "ends+shape+noise",
+    "hidden": 12,
+    "rate": 0.05,
+    "seed": 1
+   },
+   "hypothesis": "More passes should help while the gap is small.",
+   "run": {
+    "account_separated": false,
+    "cpu_seconds": 1.553,
+    "network_isolated": false,
+    "peak_memory_mb": 29.941,
+    "seconds": 1.642,
+    "status": "finished"
+   },
+   "train": {
+    "accuracy": 0.974,
+    "confusion": {
+     "diverging->unstable": 2,
+     "healthy->overfitting": 3,
+     "overfitting->healthy": 6,
+     "unstable->diverging": 2
+    },
+    "macro_f1": 0.974,
+    "n": 500,
+    "recall": {
+     "diverging": 0.98,
+     "healthy": 0.97,
+     "overfitting": 0.94,
+     "too_slow": 1.0,
+     "unstable": 0.98
+    },
+    "standard_error": 0.0071
+   },
+   "validation": {
+    "accuracy": 0.932,
+    "confusion": {
+     "diverging->unstable": 4,
+     "healthy->overfitting": 2,
+     "overfitting->healthy": 6,
+     "unstable->diverging": 5
+    },
+    "macro_f1": 0.9319,
+    "n": 250,
+    "recall": {
+     "diverging": 0.92,
+     "healthy": 0.96,
+     "overfitting": 0.88,
+     "too_slow": 1.0,
+     "unstable": 0.9
+    },
+    "standard_error": 0.0159
+   }
+  },
+  {
+   "config": {
+    "decay": 0.0001,
+    "epochs": 15,
+    "features": "ends+shape+noise",
+    "hidden": 12,
+    "rate": 0.05,
+    "seed": 2
+   },
+   "hypothesis": "Another start shows how much of the result is luck.",
+   "run": {
+    "account_separated": false,
+    "cpu_seconds": 0.939,
+    "network_isolated": false,
+    "peak_memory_mb": 29.941,
+    "seconds": 1.077,
+    "status": "finished"
+   },
+   "train": {
+    "accuracy": 0.958,
+    "confusion": {
+     "diverging->unstable": 3,
+     "healthy->overfitting": 6,
+     "overfitting->healthy": 8,
+     "unstable->diverging": 4
+    },
+    "macro_f1": 0.958,
+    "n": 500,
+    "recall": {
+     "diverging": 0.97,
+     "healthy": 0.94,
+     "overfitting": 0.92,
+     "too_slow": 1.0,
+     "unstable": 0.96
+    },
+    "standard_error": 0.009
+   },
+   "validation": {
+    "accuracy": 0.92,
+    "confusion": {
+     "diverging->unstable": 4,
+     "healthy->overfitting": 3,
+     "overfitting->healthy": 7,
+     "unstable->diverging": 6
+    },
+    "macro_f1": 0.9199,
+    "n": 250,
+    "recall": {
+     "diverging": 0.92,
+     "healthy": 0.94,
+     "overfitting": 0.86,
+     "too_slow": 1.0,
+     "unstable": 0.88
+    },
+    "standard_error": 0.0172
+   }
+  }
+ ],
+ "machine": "aarch64",
+ "python": "3.13.5",
+ "registered": "97130a32412e1ff9",
+ "stopped_because": "no idea left",
+ "test": {
+  "baselines": {
+   "always the same answer": {
+    "accuracy": 0.2,
+    "confusion": {
+     "diverging->healthy": 100,
+     "overfitting->healthy": 100,
+     "too_slow->healthy": 100,
+     "unstable->healthy": 100
+    },
+    "macro_f1": 0.0667,
+    "n": 500,
+    "recall": {
+     "diverging": 0.0,
+     "healthy": 1.0,
+     "overfitting": 0.0,
+     "too_slow": 0.0,
+     "unstable": 0.0
+    },
+    "standard_error": 0.0179
+   },
+   "rules with fitted limits": {
+    "accuracy": 0.83,
+    "confusion": {
+     "diverging->healthy": 4,
+     "diverging->overfitting": 7,
+     "diverging->unstable": 8,
+     "healthy->overfitting": 14,
+     "healthy->too_slow": 1,
+     "healthy->unstable": 10,
+     "overfitting->healthy": 12,
+     "overfitting->unstable": 9,
+     "too_slow->healthy": 4,
+     "unstable->diverging": 6,
+     "unstable->healthy": 2,
+     "unstable->overfitting": 8
+    },
+    "macro_f1": 0.8316,
+    "n": 500,
+    "recall": {
+     "diverging": 0.81,
+     "healthy": 0.75,
+     "overfitting": 0.79,
+     "too_slow": 0.96,
+     "unstable": 0.84
+    },
+    "standard_error": 0.0168
+   }
+  },
+  "candidate": {
+   "accuracy": 0.93,
+   "confusion": {
+    "diverging->overfitting": 2,
+    "diverging->unstable": 5,
+    "healthy->overfitting": 4,
+    "healthy->too_slow": 1,
+    "overfitting->healthy": 10,
+    "overfitting->unstable": 4,
+    "unstable->diverging": 7,
+    "unstable->healthy": 2
+   },
+   "macro_f1": 0.9297,
+   "n": 500,
+   "recall": {
+    "diverging": 0.93,
+    "healthy": 0.95,
+    "overfitting": 0.86,
+    "too_slow": 1.0,
+    "unstable": 0.91
+   },
+   "standard_error": 0.0114
+  },
+  "verdict": {
+   "accepted": true,
+   "reasons": []
+  }
+ }
+}

@@ -39,6 +39,7 @@ other engines. Ecosystem map and status matrix: [Outer-Void/docs `ecosystem/`](h
 | `integrations/` | How repositories integrate |
 | `migration/blhermes/` | BLHermes forensic inventory, parity matrix, characterization goldens and decoupling evidence (historical reference; MIT-derived data, see its UPSTREAM-NOTICE) |
 | `training/` | `blux_training` (installed): the trajectory → dataset pipeline with privacy, secret, reasoning, licence and contamination gates ([blux_training/README.md](training/blux_training/README.md)); plus offline learned-model experiments, not installed (Router 0.1, [training/README.md](training/README.md)) |
+| `control/` | `blux-control` (own distribution): budgets, emergency stop, owner authority and model registry for training ([ADR-0017](docs/adr/0017-control-plane.md)); first use in `training/run_doctor` |
 | `packaging/` | Schema sync/lock, wheel verification, Termux `.deb` build/audit (`packaging/termux/`) |
 | `tests/` | Contract, SDK, runtime, compatibility and CLI tests, plus v1 fixtures |
 | `docs/` | ADRs, contract reference, `.blux/` spec, versioning, ecosystem baseline |
@@ -77,7 +78,8 @@ make ci                 # drift/lock check, format, lint, mypy --strict, tests, 
 [0013](docs/adr/0013-blhermes-core-migration.md) BLHermes core migration ·
 [0014](docs/adr/0014-blhermes-extensions.md) BLHermes extensions ·
 [0015](docs/adr/0015-termux-packaging.md) Termux packaging ·
-[0016](docs/adr/0016-voidforge-devices.md) VoidForge device capabilities
+[0016](docs/adr/0016-voidforge-devices.md) VoidForge device capabilities ·
+[0017](docs/adr/0017-control-plane.md) control plane for model development
 
 ## Licensing and credits
 See [CREDITS.md](CREDITS.md) and [docs/ecosystem/licensing.md](docs/ecosystem/licensing.md).

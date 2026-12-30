@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+# A distribution of its own: the BLUX runtime and its models never install or import it.
+[project]
+name = "blux-control"
+version = "0.1.0"
+description = "Control plane for BLUX model development: budgets, emergency stop and owner authority."
+requires-python = ">=3.10"
+license = "LicenseRef-BLUX-Proprietary"
+authors = [{ name = "Outer-Void" }]
+dependencies = ["cryptography>=45"]
+
+[tool.setuptools]
+packages = ["blux_control"]
+
+[tool.setuptools.package-data]
+blux_control = ["py.typed"]
