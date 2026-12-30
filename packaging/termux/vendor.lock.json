@@ -63,9 +63,9 @@
  },
  "termux_test_fixtures": {
   "python-rpds-py": {
-   "version": "2026.11.1",
-   "url": "https://packages.termux.dev/apt/termux-main/pool/main/p/python-rpds-py/python-rpds-py_2026.11.1_aarch64.deb",
-   "sha256": "ef5381c2a33d57a939f0ede0d9c5552947937ccb37732163185a34ee37ace730",
+   "version": "2026.12.2",
+   "url": "https://packages.termux.dev/apt/termux-main/pool/main/p/python-rpds-py/python-rpds-py_2026.12.2_aarch64.deb",
+   "sha256": "25fd3a485a79a0bbdafdc71c78b6bb6b859bfc8dc7c7badf2c04bab334aa471a",
    "use": "Bionic runtime acceptance only: extracted into a temporary directory, never installed"
   }
  }
