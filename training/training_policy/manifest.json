@@ -1,0 +1,94 @@
+{
+ "version": "training-policy-data/1",
+ "generator_sha256": "e24eb847100ff3b1334e97b073751e8167a77f7fcd71fea894b2632e699b88f0",
+ "synthetic": true,
+ "splits": {
+  "train": {
+   "families": [
+    "linear-classes",
+    "linear-regression",
+    "xor-network",
+    "polynomial-classes",
+    "softmax-blobs"
+   ],
+   "records": 600,
+   "measured_continuations": 5622,
+   "best_change": {
+    "keep": 15,
+    "lower_rate": 15,
+    "raise_rate": 134,
+    "restart_lower_rate": 108,
+    "more_decay": 20,
+    "less_decay": 54,
+    "larger_batches": 13,
+    "wider_network": 47,
+    "stop_at_best": 109,
+    "balance_classes": 85
+   },
+   "sha256": "7df0e02f1646bcb3e322afbb38ce883b2521e0d4568daeef70010d5142848bec"
+  },
+  "validation": {
+   "families": [
+    "sine-network",
+    "sparse-words"
+   ],
+   "records": 180,
+   "measured_continuations": 1617,
+   "best_change": {
+    "keep": 5,
+    "lower_rate": 3,
+    "raise_rate": 14,
+    "restart_lower_rate": 51,
+    "more_decay": 18,
+    "less_decay": 9,
+    "larger_batches": 3,
+    "wider_network": 15,
+    "stop_at_best": 40,
+    "balance_classes": 22
+   },
+   "sha256": "0ab4761af62319edc706d9d38fcd28c95fb5a24c7da1579dfb2c1c6720463ec3"
+  },
+  "test": {
+   "families": [
+    "hinge-classes",
+    "rings-network"
+   ],
+   "records": 200,
+   "measured_continuations": 1920,
+   "best_change": {
+    "keep": 3,
+    "lower_rate": 6,
+    "raise_rate": 30,
+    "restart_lower_rate": 34,
+    "more_decay": 8,
+    "less_decay": 8,
+    "larger_batches": 6,
+    "wider_network": 18,
+    "stop_at_best": 50,
+    "balance_classes": 37
+   },
+   "sha256": "d63942d66f95a5de89b31331cae7752c1fb87b5073dca254c0fd6f305eb6af1c"
+  },
+  "holdout": {
+   "families": [
+    "time-series",
+    "three-spirals"
+   ],
+   "records": 200,
+   "measured_continuations": 1818,
+   "best_change": {
+    "keep": 3,
+    "lower_rate": 8,
+    "raise_rate": 30,
+    "restart_lower_rate": 58,
+    "more_decay": 5,
+    "less_decay": 16,
+    "larger_batches": 6,
+    "wider_network": 19,
+    "stop_at_best": 33,
+    "balance_classes": 22
+   },
+   "sha256": "3bced06861295aa32fb4c0a1f57584e0a2b5b330f056034eb7ca327f3098f6b7"
+  }
+ }
+}
