@@ -11,7 +11,9 @@ Versioning: the contract version (`MAJOR.MINOR`, see ADR-0005) and package versi
   `worker.py` can no longer replace the reviewed training code after its check; `register` takes only the exact model an
   experiment produced and reads its origin from the record instead of from the caller; nothing registers while stopped.
 - **Training policy, protocol** (`training/training_policy`). A learned policy that proposes one bounded change to a training
-  run. Data, splits, opponents and pass marks are fixed in this commit, before any data was built.
+  run. Data, splits, opponents and pass marks were fixed in a commit before any data was built.
+- **Training policy, result: not accepted.** It passed the test, but on the holdout it did not beat an engineer's fitted rules
+  (gain 0.474 against 0.480). Nothing is registered or promoted.
 - **First governed training loop: Run Doctor** (`training/run_doctor`). A small model names faults in training curves; 0.930
   macro F1 on 500 unseen runs against 0.832 for fitted rules. Registered, not promoted.
 - **F148: VoidForge socket failures are structured.** A local socket that cannot be created (SELinux, seccomp:
