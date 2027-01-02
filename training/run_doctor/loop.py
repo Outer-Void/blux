@@ -102,7 +102,7 @@ def run(plane: ControlPlane, splits: dict[str, list[dict[str, Any]]], dataset: s
         except Refused as refusal:
             stopped = str(refusal)
             break
-        entry = {**idea, "run": record}
+        entry = {**idea, "folder": folder.name, "run": record}
         model = read_json(folder / "model.json", limit=1 << 20) if record["status"] == "finished" else None
         if not evaluate.well_formed(model):
             # Failures stay in the history as evidence, with a score that nothing builds on.
@@ -135,8 +135,7 @@ def run(plane: ControlPlane, splits: dict[str, list[dict[str, Any]]], dataset: s
     verdict = evaluate.verdict(candidate, baselines)
     report["test"] = {"candidate": candidate, "baselines": baselines, "verdict": verdict}
     if verdict["accepted"]:
-        lineage = {"parent": active, "dataset": dataset, "worker": file_digest(WORKER), "config": entry["config"]}
-        report["registered"] = plane.register(model, lineage, {**verdict, "test": candidate})
+        report["registered"] = plane.register(model, entry["folder"], {**verdict, "test": candidate})
     return report
 
 

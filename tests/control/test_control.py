@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
+import subprocess
+import sys
 import threading
 import time
 
@@ -78,7 +81,12 @@ class Setup:
         return {**proposal, "limits": LIMITS, **changes}
 
     def model(self, weight=1):
-        return self.plane.register({"weights": [weight]}, {"parent": None}, {"accepted": True})
+        """A model that an experiment really produced."""
+        config = {"lr": weight / 10, "kind": "a"}
+        folder, _ = self.plane.experiment(
+            self.proposal(config=config, limits={**LIMITS, "cpu_seconds": 1}), self.worker, {}
+        )
+        return self.plane.register(read_json(folder / "model.json"), folder.name, {"accepted": True})
 
 
 @pytest.fixture
@@ -318,8 +326,9 @@ def test_stop_ends_running_work_and_only_the_owner_resumes(tmp_path):
 
 
 def test_stop_works_with_damaged_state_and_everything_stays_closed(tmp_path):
-    setup = Setup(tmp_path, SLEEPER)
-    name = setup.model()
+    first = "import json,sys,time\nrate = json.load(open(sys.argv[1]+'/config.json'))['lr']\n"
+    setup = Setup(tmp_path, first + "if rate == 0.1: time.sleep(60)\n" + WORKER)
+    name = setup.model(2)
     thread, result = running(setup)
     for file in ("state.json", "audit.jsonl", "keys.json", "policy.json"):
         (setup.directory / file).write_text("{damaged")
@@ -380,8 +389,99 @@ def test_changed_models_and_records_are_refused(setup):
     for bad in ("../models", "", "0" * 16):
         with pytest.raises(Refused):
             setup.plane.load(bad)
-    with pytest.raises(Refused):
-        setup.plane.register({}, {}, {"accepted": False})
+    with pytest.raises(Refused, match="did not pass"):
+        setup.plane.register({}, "", {"accepted": False})
+
+
+def test_only_what_an_experiment_produced_is_registered(setup):
+    folder, _ = setup.plane.experiment(setup.proposal(), setup.worker, {"train.json": b"[]"})
+    model, passed = read_json(folder / "model.json"), {"accepted": True}
+    for other, run in (({"weights": [7]}, folder.name), (model, "0" * 16), (model, "")):
+        with pytest.raises(Refused, match="produced"):
+            setup.plane.register(other, run, passed)
+    (folder / "model.json").write_text('{"weights":[7]}')  # changed after the run ended
+    with pytest.raises(Refused, match="produced"):
+        setup.plane.register(read_json(folder / "model.json"), folder.name, passed)
+    name = setup.plane.register(model, folder.name, passed)
+    lineage = read_json(setup.directory / "models" / name / "manifest.json")["lineage"]
+    assert (
+        lineage["worker"] == file_digest(setup.worker) and lineage["dataset"] == "d1" and lineage["run"] == folder.name
+    )
+    assert lineage["inputs"] == {"train.json": hashlib.sha256(b"[]").hexdigest()}
+    setup.plane.stop()
+    with pytest.raises(Refused, match="stopped"):
+        setup.plane.register(model, folder.name, passed)
+
+
+@pytest.mark.parametrize("name", ["worker.py", "x/worker.py", "config.json", "model.json", "../train.json"])
+def test_an_input_cannot_replace_the_reviewed_code_or_settings(setup, name):
+    with pytest.raises(Refused, match="name"):
+        setup.plane.experiment(setup.proposal(), setup.worker, {name: b"print(1)"})
+    assert not list((setup.directory / "work").iterdir())
+
+
+def test_code_that_changes_after_the_first_check_does_not_run(setup, monkeypatch):
+    approve = setup.plane.approve
+
+    def then_changed(proposal, worker):
+        limits = approve(proposal, worker)
+        if worker == setup.worker:
+            setup.worker.write_text(WORKER + "# changed\n")
+        return limits
+
+    monkeypatch.setattr(setup.plane, "approve", then_changed)
+    with pytest.raises(Refused, match="reviewed"):
+        setup.plane.experiment(setup.proposal(), setup.worker, {})
+    assert not list((setup.directory / "work").iterdir())
+    assert read_json(setup.directory / "state.json")["experiments"] == 0
+
+
+COUNTER = """
+import sys, time
+from pathlib import Path
+from blux_control.plane import ControlPlane, Refused
+plane, taken = ControlPlane(Path(sys.argv[1])), 0
+while time.time() < float(sys.argv[2]):
+    pass
+for _ in range(20):
+    try:
+        plane.count_evaluation()
+        taken += 1
+    except Refused:
+        pass
+print(taken)
+"""
+
+
+def test_the_budget_holds_between_processes(tmp_path):
+    made = Setup(tmp_path, budget={"experiments": 3, "cpu_seconds": 12, "evaluations": 30})
+    start = str(time.time() + 1.5)
+    path = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
+    command = [sys.executable, "-c", COUNTER, str(made.directory), start]
+    jobs = [subprocess.Popen(command, env=path, stdout=subprocess.PIPE, text=True) for _ in range(4)]
+    assert sum(int(job.communicate(timeout=60)[0]) for job in jobs) == 30
+    assert read_json(made.directory / "state.json")["evaluations"] == 30
+    assert made.plane.audit.verify() and len(made.plane.audit.entries()) == 31
+
+
+def test_parallel_experiments_share_one_budget(setup):
+    results = []
+
+    def attempt():
+        try:
+            results.append(ControlPlane(setup.directory).experiment(setup.proposal(), setup.worker, {})[1]["status"])
+        except Refused:
+            results.append("refused")
+
+    threads = [threading.Thread(target=attempt) for _ in range(5)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    state = read_json(setup.directory / "state.json")
+    assert state["experiments"] == results.count("finished") <= 3
+    assert 0 <= state["cpu_seconds_used"] <= 12
+    assert setup.plane.audit.verify()
 
 
 def test_checkpoints_are_plain_data(tmp_path):

@@ -44,9 +44,9 @@ def _refuse_constant(name: str) -> None:
 
 
 @contextlib.contextmanager
-def locked(directory: Path) -> Iterator[None]:
-    """One change at a time, also between processes."""
-    fd = os.open(directory / "lock", os.O_RDWR | os.O_CREAT, 0o600)
+def locked(directory: Path, name: str = "lock") -> Iterator[None]:
+    """One change at a time, also between processes. Different names may be held together, one name never twice."""
+    fd = os.open(directory / name, os.O_RDWR | os.O_CREAT, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         yield

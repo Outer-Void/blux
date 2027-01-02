@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from blux_control.files import canonical, digest
+from blux_control.files import canonical, digest, locked
 
 
 class AuditLog:
@@ -40,6 +40,11 @@ class AuditLog:
 
     def add(self, action: str, result: str, principal: str, target: str = "", **details: Any) -> None:
         """Never pass a signature, a key or a challenge value: only what happened, to what, and by whom."""
+        # Two writers that read the same last entry would fork the chain, which looks like tampering.
+        with locked(self.path.parent, "audit.lock"):
+            self._add(action, result, principal, target, details)
+
+    def _add(self, action: str, result: str, principal: str, target: str, details: dict[str, Any]) -> None:
         try:
             number, previous = len(self.entries()), self.head()
         except ValueError:

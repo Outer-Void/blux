@@ -71,6 +71,8 @@ def run(
     account: int | None,
 ) -> Outcome:
     """[register] tells `kill_all` which process to end, also when this scheduler is gone."""
+    if stopped():
+        return Outcome("stopped", 0.0, 0.0, 0.0, bool(isolation), account is not None)
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     start = time.monotonic()
     with (workdir / "worker.log").open("wb") as log:

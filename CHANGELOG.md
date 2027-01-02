@@ -5,7 +5,13 @@ Versioning: the contract version (`MAJOR.MINOR`, see ADR-0005) and package versi
 ## Unreleased: overhaul 2026-12
 - **A control plane for model development (ADR-0017).** `control/` (`blux-control`, its own distribution) approves experiments
   against a policy and budget, runs them apart, stops them without a key, and lets only the owner's Ed25519 signature
-  resume, promote, roll back or change policy and keys. 46 tests with disposable keys.
+  resume, promote, roll back or change policy and keys. 55 tests with disposable keys.
+- **Control plane, gaps closed.** Experiments, computing time and looks at held-out data are counted under a lock, so two
+  schedulers cannot both take the last of a budget; the audit chain no longer forks between writers; an input named
+  `worker.py` can no longer replace the reviewed training code after its check; `register` takes only the exact model an
+  experiment produced and reads its origin from the record instead of from the caller; nothing registers while stopped.
+- **Training policy, protocol** (`training/training_policy`). A learned policy that proposes one bounded change to a training
+  run. Data, splits, opponents and pass marks are fixed in this commit, before any data was built.
 - **First governed training loop: Run Doctor** (`training/run_doctor`). A small model names faults in training curves; 0.930
   macro F1 on 500 unseen runs against 0.832 for fitted rules. Registered, not promoted.
 - **F148: VoidForge socket failures are structured.** A local socket that cannot be created (SELinux, seccomp:

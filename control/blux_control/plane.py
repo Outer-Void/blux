@@ -7,11 +7,13 @@ scheduler and with damaged state; resuming, promoting, rolling back and changing
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import os
 import re
 import secrets
+import shutil
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -19,10 +21,13 @@ from typing import Any
 from blux_control import runner
 from blux_control.audit import AuditLog
 from blux_control.authority import Authority, Grant, NotAuthorized
-from blux_control.files import digest, file_digest, read_json, write_json
+from blux_control.files import digest, file_digest, locked, read_json, write_json
 
 LIMITS = ("cpu_seconds", "wall_seconds", "memory_mb", "file_mb")
 _ID = re.compile(r"[0-9a-f]{16}")
+# Names the control plane writes into the folder of an experiment itself.
+_RESERVED = {"worker.py", "config.json", "model.json", "worker.log"}
+_LINEAGE = ("task", "dataset", "config", "worker", "inputs")
 _FRESH: dict[str, Any] = {"paused": False, "frozen": False, "cpu_seconds_used": 0.0, "experiments": 0, "evaluations": 0}
 
 
@@ -183,8 +188,10 @@ class ControlPlane:
         self, proposal: dict[str, Any], worker: Path, inputs: dict[str, bytes]
     ) -> tuple[Path, dict[str, Any]]:
         """Approves, runs and records one training job. The answer is its folder, whose content is not trusted yet."""
-        # Read once, checked and copied: the file could change between the check and the start.
         try:
+            names = [Path(file).name for file in inputs]
+            if set(names) & _RESERVED or sorted(names) != sorted(set(inputs)):
+                raise Refused("an input has a name that is not allowed")
             limits = self.approve(proposal, worker)
             isolation = runner.network_isolation()
             if not isolation and not self.policy()["allow_shared_network"]:
@@ -199,44 +206,72 @@ class ControlPlane:
         folder = self.directory / "work" / name
         folder.mkdir(mode=0o700)
         copy = folder / "worker.py"
+        # The copy is what runs, so the copy is what is checked: the original could change after the first check.
         copy.write_bytes(worker.read_bytes())
-        if file_digest(copy) != self.policy()["tasks"][proposal["task"]]["worker"]:
-            raise Refused("the training code changed while it was started")
         for file, data in inputs.items():
             (folder / Path(file).name).write_bytes(data)
         write_json(folder / "config.json", proposal["config"])
         if account is not None:
             for path in (folder, *folder.iterdir()):
                 os.chown(path, account, account)
-        # Counted before it runs, so that a crash cannot be used to train for free.
-        state = self._state()
-        used = state["cpu_seconds_used"]
-        self._save(experiments=state["experiments"] + 1, cpu_seconds_used=used + limits["cpu_seconds"])
-        self.audit.add("experiment", "started", "scheduler", name, proposal=digest(proposal), limits=limits)
+        try:
+            # Checked again and counted in one step, so that two schedulers cannot both take the last of the budget.
+            # Counted before it runs, so that a crash cannot be used to train for free.
+            with self._changing() as state:
+                self.approve(proposal, copy)
+                state["experiments"] += 1
+                state["cpu_seconds_used"] += limits["cpu_seconds"]
+        except Refused as error:
+            shutil.rmtree(folder)
+            self.audit.add("experiment", "refused", "scheduler", str(proposal["task"])[:64], reason=str(error))
+            raise
+        facts = {k: proposal[k] for k in ("task", "dataset", "config", "hypothesis")}
+        given = {n: hashlib.sha256(data).hexdigest() for n, data in zip(names, inputs.values(), strict=True)}
+        self.audit.add(
+            "experiment", "started", "scheduler", name, **facts, limits=limits, worker=file_digest(copy), inputs=given
+        )
         outcome = runner.run(
             copy, folder, limits, self.directory / "running" / f"{name}.json", self.stopped, isolation, account
         )
         # Damaged meanwhile: everything counts as stopped until the owner resumes.
-        with contextlib.suppress(OSError, ValueError, KeyError):
-            self._save(cpu_seconds_used=used + min(outcome.cpu_seconds, limits["cpu_seconds"]))
+        with contextlib.suppress(OSError, ValueError, KeyError), self._changing() as state:
+            state["cpu_seconds_used"] -= max(0.0, limits["cpu_seconds"] - outcome.cpu_seconds)
         record = {k: round(v, 3) if isinstance(v, float) else v for k, v in asdict(outcome).items()}
         facts = {k: v for k, v in record.items() if k != "status"}
+        # What the worker left is fixed here: `register` takes nothing that was changed afterwards.
+        facts["model"] = _digest_or_none(folder / "model.json") if outcome.status == "finished" else None
         self.audit.add("experiment", outcome.status, "scheduler", name, **facts)
         return folder, record
 
     def count_evaluation(self) -> None:
         """Each look at the held-out data makes it worth a little less, so looks are rationed."""
-        state = self._state()
-        if state["evaluations"] >= self.policy()["budget"]["evaluations"]:
-            raise Refused("the held-out data was used as often as the policy allows")
-        self._save(evaluations=state["evaluations"] + 1)
+        with self._changing() as state:
+            if self.stopped():
+                raise Refused("stopped")
+            if state["evaluations"] >= self.policy()["budget"]["evaluations"]:
+                raise Refused("the held-out data was used as often as the policy allows")
+            state["evaluations"] += 1
+        self.audit.add("evaluation", "counted", "evaluator")
 
     # --- models
 
-    def register(self, model: Any, lineage: dict[str, Any], verdict: dict[str, Any]) -> str:
-        """Keeps a candidate that passed. Registered is not promoted."""
+    def register(self, model: Any, run: str, verdict: dict[str, Any]) -> str:
+        """Keeps a candidate that passed. Registered is not promoted.
+
+        Where it comes from is read from the record of [run], not claimed by the caller."""
         if verdict.get("accepted") is not True:
             raise Refused("the candidate did not pass its evaluation")
+        if self.stopped():
+            raise Refused("stopped")
+        if not self.audit.verify():
+            raise Refused("the record of experiments is damaged")
+        found = {
+            e["result"]: e["details"] for e in self.audit.entries() if (e["action"], e["target"]) == ("experiment", run)
+        }
+        if "finished" not in found or found["finished"]["model"] != digest(model):
+            raise Refused("the candidate is not what this experiment produced")
+        started = found["started"]
+        lineage = {"parent": self.active(), "run": run, **{k: started[k] for k in _LINEAGE}}
         manifest = {"model": digest(model), "lineage": lineage, "verdict": verdict, "registered": int(time.time())}
         name = digest(manifest)[:16]
         folder = self.directory / "models" / name
@@ -293,10 +328,23 @@ class ControlPlane:
         return value
 
     def _save(self, **changes: Any) -> None:
-        write_json(self.directory / "state.json", {**self._state(), **changes})
+        with self._changing() as state:
+            state.update(changes)
+
+    @contextlib.contextmanager
+    def _changing(self) -> Iterator[dict[str, Any]]:
+        """Read, change and write as one step, also between processes. An exception inside changes nothing."""
+        with locked(self.directory, "state.lock"):
+            state = self._state()
+            yield state
+            write_json(self.directory / "state.json", state)
 
 
-_POLICY = {"tasks", "limits", "budget", "allow_shared_network", "allow_shared_account", "worker_account"}
+def _digest_or_none(path: Path) -> str | None:
+    try:
+        return digest(read_json(path))
+    except (OSError, ValueError, RecursionError):
+        return None
 
 
 def check_policy(policy: Any) -> None:
